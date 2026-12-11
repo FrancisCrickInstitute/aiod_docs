@@ -129,15 +129,19 @@ There are two ways to produce this CSV. For a handful of images, writing it your
 
     Type it in carefully, or copy one you (or the Napari plugin) wrote before and edit the paths. The plugin writes one to `~/.nextflow/aiod/aiod_cache/all_img_paths.csv`. Starting from a file that already works is the safest option.
 
+    An image stored as several files, such as a multi-file OME-TIFF, takes one row. Use the file that describes the whole set (for a multi-file OME-TIFF, the `.companion.ome` file), not the individual TIFFs. An OME-Zarr takes one row with the path to its `.zarr` folder.
+
 === "Generate it"
 
-    For a directory too large to type out, `aiod_utils` can write it for you. Save the following as `make_csv.py` in your working folder, change `/data/my_images` to your image folder (and `*.tif` to your file extension):
+    For a directory too large to type out, `aiod_utils` can write it for you. Save the following as `make_csv.py` in your working folder, and change `/data/my_images` to your image folder:
 
     ```python title="make_csv.py"
-    from pathlib import Path
-    from aiod_utils.io import load_image, image_paths_to_csv
+    from aiod_utils.io import images_in_folder, load_image, image_paths_to_csv
 
-    paths = sorted(Path("/data/my_images").glob("*.tif"))
+    found = images_in_folder("/data/my_images")
+    for path, reason in found.skipped.items():
+        print(f"Skipped {path}: {reason}")
+    paths = found.images
 
     dims, dtypes = [], []
     for p in paths:
@@ -156,6 +160,8 @@ There are two ways to produce this CSV. For a handful of images, writing it your
     ```bash
     python make_csv.py
     ```
+
+    `images_in_folder` lists each image in the folder once. The files of a multi-file image, such as a multi-file OME-TIFF, become one row, and an OME-Zarr folder is one image. Files that are not images are skipped and printed. Reading a multi-file OME-TIFF, and many microscope formats, needs the Bio-Formats extra: install it with `uv pip install 'aiod-utils[bioformats]'`.
 
     Keep `index=False`: without it, the CSV gets an extra unnamed column of row numbers, which the pipeline rejects.
 
